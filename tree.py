@@ -172,14 +172,15 @@ def best_split(X, y, criterion, feature_indices=None):
     features = range(X.shape[1]) if feature_indices is None else feature_indices
 
     for feature in features:
-        values = np.unique(X[:, feature])
-        if len(values) < 2:
-            continue
-        thresholds = (values[:-1] + values[1:]) / 2.0
+        order = np.argsort(X[:, feature]) #sorting features
+        x_sorted = X[order, feature]
+        y_sorted = y[order]
 
-        for threshold in thresholds:
-            _, y_left, _, y_right = split(X, y, feature, threshold)
-            gain = information_gain(y, y_left, y_right, criterion)
+        for i in range(1, len(y)):
+            if x_sorted[i - 1] == x_sorted[i]:
+                continue
+            threshold = (x_sorted[i - 1] + x_sorted[i]) / 2.0
+            gain = information_gain(y, y_sorted[:i], y_sorted[i:], criterion)
             if gain > best_gain:
                 best_gain = gain
                 best_feature = feature
@@ -187,7 +188,7 @@ def best_split(X, y, criterion, feature_indices=None):
 
     if best_feature is None:
         return None
-    return best_feature, best_threshold, float(best_gain)
+    return best_feature, float(best_threshold), float(best_gain)
 
 
 # ---------------------------------------------------------------- the tree
@@ -489,7 +490,7 @@ class TreeClassifier(ClassifierMixin, DecisionTree):
             of class k in y, and 0.0 for a class that is absent from y.
         """
         # YOUR CODE HERE
-        counts = np.bincount(y, minlength=self.n_classes_)
+        counts = np.bincount(y, minlength=self.n_classes_) # predict every classes' p for in the leaf
         return counts / len(y)
 
     def predict_proba(self, X):
